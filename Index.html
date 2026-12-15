@@ -1,0 +1,587 @@
+<!doctype html>
+<html lang="kk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Сараптама жолы</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<meta name="claude:search" content="Платформер ойын: кейіпкер жүгіріп, секіріп, сұрақ белгісі бар блоктарды соғады да, сот-медициналық мотоциклдік жарақат туралы 20 тест сұрағына жауап береді. Марио типті жанрға ұқсас, микробтарды басып жою, шұңқырлардан секіру, жан саны және ұпай бар. Телефонда түйме арқылы, компьютерде пернетақта арқылы ойнайды.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;800&display=swap">
+<style>
+/* Layout: a header with live stats, one wide game stage, touch pad below; questions open as a full-screen sheet. */
+:root{
+  --bg:#edf2f6; --fg:#13202b; --muted:#566676; --panel:#ffffff; --line:#cdd8e1;
+  --accent:#0b7f86; --accent-fg:#ffffff; --good:#1c8a58; --bad:#c23a2b; --gold:#e5a117;
+  --good-bg:#e5f4ec; --bad-bg:#fbe9e6; --scrim:rgba(8,18,28,.62);
+  --font:"Inter",system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --bg:#0e1820; --fg:#e6eef4; --muted:#93a5b4; --panel:#16252f; --line:#2a3d4a;
+  --accent:#3cc0c8; --accent-fg:#06232a; --good:#46c98b; --bad:#ff7b6b; --gold:#f3b93b;
+  --good-bg:#12382a; --bad-bg:#3d1d1a; --scrim:rgba(0,0,0,.7); color-scheme:dark;}}
+:root[data-theme="dark"]{
+  --bg:#0e1820; --fg:#e6eef4; --muted:#93a5b4; --panel:#16252f; --line:#2a3d4a;
+  --accent:#3cc0c8; --accent-fg:#06232a; --good:#46c98b; --bad:#ff7b6b; --gold:#f3b93b;
+  --good-bg:#12382a; --bad-bg:#3d1d1a; --scrim:rgba(0,0,0,.7); color-scheme:dark;}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--fg);font-family:var(--font);font-size:15px;line-height:1.5;
+  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:16px}
+.app{max-width:960px;margin:0 auto;display:flex;flex-direction:column;gap:12px}
+.top{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 16px}
+h1{font-size:1.35rem;font-weight:800;letter-spacing:-.01em;text-wrap:balance}
+.hud{display:flex;flex-wrap:wrap;gap:6px 18px;font-weight:600;font-variant-numeric:tabular-nums}
+.hud span{color:var(--muted)} .hud b{color:var(--fg)} .hud .lives b{color:var(--bad);letter-spacing:.1em}
+.stage{border-radius:12px;overflow:hidden;border:1px solid var(--line);background:#8ccdf0;line-height:0}
+canvas{display:block;width:100%;height:auto;aspect-ratio:16/9;touch-action:none}
+.hint{color:var(--muted);font-size:13px}
+.pad{display:none;justify-content:space-between;gap:12px;user-select:none;-webkit-user-select:none}
+@media (pointer:coarse){.pad{display:flex}}
+.pad div{display:flex;gap:10px}
+.pad button{width:76px;height:64px;border-radius:12px;border:1px solid var(--line);background:var(--panel);color:var(--fg);
+  font:800 22px var(--font);touch-action:none}
+.pad button:active,.pad button.on{background:var(--accent);color:var(--accent-fg)}
+.overlay{position:fixed;inset:0;z-index:20;display:flex;align-items:center;justify-content:center;background:var(--scrim);
+  padding:16px max(16px,env(safe-area-inset-right,0px)) max(16px,env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-left,0px))}
+.panel{background:var(--panel);color:var(--fg);border:1px solid var(--line);border-radius:14px;padding:22px;width:100%;max-width:640px;
+  max-height:100%;overflow:auto;display:flex;flex-direction:column;gap:14px}
+.panel h2{font-size:1.25rem;font-weight:800;text-wrap:balance}
+.panel p{color:var(--muted)}
+.panel ul{margin:0;padding-left:1.1em;color:var(--muted)} .panel li+li{margin-top:4px}
+.qno{font-size:12px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--accent)}
+.qtext{font-size:1.05rem;font-weight:600;line-height:1.45}
+.opts{display:flex;flex-direction:column;gap:8px}
+.opt{text-align:left;padding:12px 14px;border-radius:10px;border:1.5px solid var(--line);background:var(--panel);color:var(--fg);font:inherit;cursor:pointer;min-width:0}
+.opt:hover:not(:disabled){border-color:var(--accent)}
+.opt:focus-visible,.btn:focus-visible,.pad button:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.opt.good{background:var(--good-bg);border-color:var(--good);font-weight:600}
+.opt.bad{background:var(--bad-bg);border-color:var(--bad)}
+.exp{padding:12px 14px;border-radius:10px;background:var(--bg);border-left:4px solid var(--accent);font-size:14px}
+.verdict{font-weight:800}
+.btn{align-self:flex-start;padding:12px 22px;border:0;border-radius:10px;background:var(--accent);color:var(--accent-fg);font:700 15px var(--font);cursor:pointer}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:10px}
+.stats div{padding:12px;border:1px solid var(--line);border-radius:10px}
+.stats b{display:block;font-size:1.5rem;font-variant-numeric:tabular-nums}
+.stats span{font-size:12px;color:var(--muted)}
+</style>
+<style>:root{color-scheme:light}body{margin:0}[hidden]{display:none!important}</style>
+</head>
+<body>
+<div class="app">
+  <div class="top">
+    <h1>Сараптама жолы</h1>
+    <div class="hud" aria-live="polite">
+      <div class="lives"><span>Жан </span><b id="hud-lives">♥♥♥♥♥</b></div>
+      <div><span>Ұпай </span><b id="hud-score">0</b></div>
+      <div><span>Дұрыс </span><b id="hud-ok">0 / 20</b></div>
+    </div>
+  </div>
+  <div class="stage"><canvas id="game" width="800" height="450" aria-label="Ойын алаңы"></canvas></div>
+  <div class="pad" id="pad">
+    <div><button id="b-left" aria-label="Солға">◀</button><button id="b-right" aria-label="Оңға">▶</button></div>
+    <button id="b-jump" aria-label="Секіру">▲</button>
+  </div>
+  <p class="hint">Жүру: ← → немесе A D. Секіру: Бос орын, ↑ немесе W. Сұрақ белгісі бар алтын блоктың астына барып, секіріп, басыңызбен соғыңыз.</p>
+</div>
+
+<div class="overlay" id="overlay">
+  <div class="panel" id="panel" role="dialog" aria-modal="true" aria-live="polite"></div>
+</div>
+
+<script>
+const Q = [
+  {
+    q: "1. Мотоциклдік жарақатта (мотоциклетная травма) өлім қаупінің жоғары болуының негізгі биомеханикалық алғышарты қандай?",
+    opts: [
+      "Жүргізуші мен жолаушының автомобиль кузовымен, қауіпсіздік белдігімен және қауіпсіздік жастықшаларымен қорғалмауы",
+      "Мотоциклдің тек тікелей соққы кезінде ғана қозғалып, құлау кезеңінің болмауы",
+      "Жарақаттардың әрдайым бір ғана анатомиялық аймақпен шектелуі",
+      "Мотоциклде инерциялық үдеу мен тежелу күштерінің әсер етпеуі"
+    ],
+    ans: 0,
+    exp: "Мотоциклшілерде кузовтық қорғаныстың болмауы соқтығысудан кейін лақтырылуға, құлауға, сырғанауға және көптеген аймақты қамтитын политравмаға әкеледі."
+  },
+  {
+    q: "2. Үдеу және тежелу жарақаты (травма ускорения-торможения) қандай механизммен пайда болады?",
+    opts: [
+      "Терінің асфальтпен баяу үйкелуінен",
+      "Жылдамдық векторының күрт өзгеруі кезінде инерциямен ішкі ағзалар, ми және тамырлардың салыстырмалы ығысуы мен созылуынан",
+      "Тек мәйітті тасымалдау барысындағы механикалық әсерден",
+      "Тек қолдың сүйектік тірегінен"
+    ],
+    ans: 1,
+    exp: "Күрт тежелу немесе үдеу кезінде тығыздығы мен бекітілу дәрежесі әртүрлі құрылымдар инерциямен әртүрлі қозғалып, көпіршік веналар, аксондар немесе қолқа жыртылуы мүмкін."
+  },
+  {
+    q: "3. Жүргізушінің асфальт жамылғысымен инерциямен сырғанауына (трение / скольжение) қандай морфологиялық белгі тән?",
+    opts: [
+      "Тек терең миішілік гематома",
+      "Параллель бағытталған жолақты сырылулар және эпидермис/мата бөлшектерінің сырғанау бағытына қарама-қарсы ығысуы",
+      "Өкпе артериясының тромбоэмболиясы",
+      "Терінің мүлде зақымдалмауы"
+    ],
+    ans: 1,
+    exp: "Сырғанау (үйкеліс) кезінде жолақты сырылулар түзіледі, ал киім мен терідегі іздер сырғанау бағытын бағдарлауға көмектеседі; алайда бір сырылу бойынша жылдамдықты дәл есептеу мүмкін емес."
+  },
+  {
+    q: "4. Жанама жарақатқа (непрямая травма) қай мысал сәйкес келеді?",
+    opts: [
+      "Тізеге немесе табанға түскен күштің сүйек осі арқылы жамбас сақинасына беріліп, сыну тудыруы",
+      "Бас терісінің дәл соққы түскен жерінде қанталауы",
+      "Киімнің асфальтта үйкеліп жыртылуы",
+      "Өлімнен кейін мәйіттің салқындауы"
+    ],
+    ans: 0,
+    exp: "Жанама жарақатта механикалық күш дененің бір бөлігіне түсіп, сүйек осі немесе байламдар арқылы басқа аймаққа беріледі."
+  },
+  {
+    q: "5. Сот-медициналық тәжірибеде жүргізуші мен жолаушыны ажыратуға қатысты қандай қағида дұрыс?",
+    opts: [
+      "Тек бір жарақаттың пішініне қарап жүргізуші мен жолаушыны әрқашан 100% нақты ажыратуға болады",
+      "Жарақат морфологиясын киімдегі іздермен, шлеммен және оқиға орны мен техникалық деректермен кешенді салыстыру қажет",
+      "Жолаушыда бас-ми жарақаты ешқашан кездеспейді",
+      "Жүргізушіде тек қол-аяқ жарақаттары ғана болады"
+    ],
+    ans: 1,
+    exp: "Тек жарақаттарға қарап жүргізуші мен жолаушыны әрдайым ажырату мүмкін емес — кешенді сараптамалық және оқиға орнындағы деректер талап етіледі."
+  },
+  {
+    q: "6. Эпидуралдық қан құйылу (эпидуральная гематома) анатомиялық жағынан қай жерде орналасады?",
+    opts: [
+      "Ми қарыншаларының ішінде",
+      "Бассүйек сүйегі мен қатты ми қабығы (dura mater) арасында",
+      "Торлы және жұмсақ ми қабықтар арасында",
+      "Жұлынның жұмсақ қабығы астында"
+    ],
+    ans: 1,
+    exp: "Эпидуралдық гематома көбіне бассүйек сүйегі мен қатты ми қабығы арасында, ортаңғы ми қабық артериясы зақымданғанда қалыптасады."
+  },
+  {
+    q: "7. Субдуралдық қан құйылу (субдуральная гематома) көбіне қандай тамырлардың жыртылуымен байланысты?",
+    opts: [
+      "Қатты және торлы қабықтар аралығындағы көпіршік веналардың (мостиковые вены) үзілуімен",
+      "Тек төменгі жақ артериясының жыртылуымен",
+      "Қабырғааралық веналардың зақымдануымен",
+      "Сан венасының варикозды кеңеюімен"
+    ],
+    ans: 0,
+    exp: "Үдеу-тежелу кезінде мидың бассүйек ішіндегі ығысуы көпіршік веналардың созылып үзілуіне және субдуралдық қан құйылуға әкелуі мүмкін."
+  },
+  {
+    q: "8. Диффузды аксональды зақымның (ДАП) негізгі патогенездік мәні неде?",
+    opts: [
+      "Тек тері эпидермисінің сыдырылуында",
+      "Үдеу-тежелу және ротациялық күштерден мидың ақ затындағы аксондардың зақымдануы мен үзілуінде",
+      "Тек бұғана сүйегінің сынуында",
+      "Тек өлімнен кейінгі мәйіт сіресуінде"
+    ],
+    ans: 1,
+    exp: "ДАП жоғары энергиялы үдеу-тежелу және айналу күштері кезінде аксондардың зақымдануымен сипатталады және ауыр неврологиялық тапшылық пен өлімге әкелуі мүмкін."
+  },
+  {
+    q: "9. Ми дислокациясы мен сыналануы (вклинение) қандай өмірлік қауіпті жағдайға әкеледі?",
+    opts: [
+      "Ми бағанының қысылуына және өмірлік маңызды тыныс пен жүрек-қантамыр орталықтарының бұзылуына",
+      "Тек тырнақтың түсуіне",
+      "Мәйіт дақтарының жоғалуына",
+      "Тек есту жітілігінің уақытша төмендеуіне"
+    ],
+    ans: 0,
+    exp: "Ми ісінуі мен гематомалар бассүйекішілік қысымды арттырып, ми бағанының дислокациясы мен сыналануына, соның салдарынан тыныс пен қан айналымының тоқтауына әкелуі мүмкін."
+  },
+  {
+    q: "10. ДДСҰ (WHO) деректеріне сәйкес мотоциклдік шлемді қолданудың сот-медициналық және профилактикалық маңызы қандай?",
+    opts: [
+      "Шлем бас-ми жарақаттары мен өлім қаупін едәуір азайтады, бірақ барлық жарақаттан 100% қорғамайды",
+      "Шлем өлім қаупін арттырады және сараптамада ескерілмейді",
+      "Шлем мойын омыртқасы мен ішкі ағза жарақаттарын толық болдырмайды",
+      "Шлемнің зақымдануын зерттеудің сараптамалық мәні жоқ"
+    ],
+    ans: 0,
+    exp: "ДДСҰ мәліметінше шлем бас жарақаты мен өлім қаупін айтарлықтай төмендетеді, дегенмен жоғары энергиялы соққыларда бас және мойын/ішкі жарақаттар сақталуы мүмкін."
+  },
+  {
+    q: "11. Бет сүйектері мен ауыз қуысы жарақаттары кезінде қандай жедел асқыну дамуы мүмкін?",
+    opts: [
+      "Қанның тыныс жолдарына түсуі (аспирация) және тыныс өтімділігінің бұзылуы",
+      "Өлімнен кейінгі шірудің тоқтауы",
+      "Тек оң жақ білектің ұзаруы",
+      "Мәйіттің лезде сіресуі"
+    ],
+    ans: 0,
+    exp: "Бет, мұрын, жақ және ауыз қуысы жарақаттарында қан мен сілекейдің тыныс жолдарына аспирациясы немесе ісіну тыныс алуды ауырлатады."
+  },
+  {
+    q: "12. Мойын қан тамырларының (ұйқы немесе омыртқа артериялары) диссекциясы кезінде қандай ерекшелік байқалуы мүмкін?",
+    opts: [
+      "Мойын терісінде айқын сыртқы жарақат болмауы мүмкін, сондықтан арнайы зерттеу қажет",
+      "Әрдайым тек ашық жарамен бірге жүреді",
+      "Тек өлімнен кейін 10 тәуліктен соң пайда болады",
+      "Секция кезінде мойынды қарауды қажет етпейді"
+    ],
+    ans: 0,
+    exp: "Тамыр диссекциясы кезінде сыртқы белгілер аз немесе мүлде болмауы мүмкін; нақты анықтау үшін арнайы секциялық тексеру, бейнелеу (КТ/рентген) және гистология маңызды."
+  },
+  {
+    q: "13. Гемоторакс пен пневмоторакс кезінде тыныс және қан айналымы қалай бұзылады?",
+    opts: [
+      "Плевра қуысына қан немесе ауа жиналып, өкпені қысады, газалмасуды және көкірекорта/жүрек қызметін бұзады",
+      "Тек құрсақ қуысында сұйықтық азаяды",
+      "Бассүйек сүйектерінің тығыздығы артады",
+      "Тек мәйіт дақтарының түсі өзгереді"
+    ],
+    ans: 0,
+    exp: "Плевра қуысындағы қан (гемоторакс) немесе ауа (пневмоторакс) өкпенің коллапсына, тыныс жеткіліксіздігіне және жүрек-қантамыр бұзылыстарына әкеледі."
+  },
+  {
+    q: "14. Іш қуысы ағзалары (бауыр, көкбауыр, бүйрек, ішек, шажырқай) жарақаттанғанда қандай сараптамалық ерекшелік ескеріледі?",
+    opts: [
+      "Ішкі ағзалардың ауыр жыртылуы мен ішкі қан кету құрсақ қабырғасы терісінде сыртқы іздер аз немесе жоқ кезде де болуы мүмкін",
+      "Ішкі қан кету тек теріде үлкен жара болғанда ғана кездеседі",
+      "Бауыр мен көкбауыр тек тікелей сығылудан ғана зақымданады",
+      "Іш қуысын ашпай-ақ қан жоғалту көлемін дәл өлшеуге болады"
+    ],
+    ans: 0,
+    exp: "Сыртқы зақымдардың аздығы ішкі жарақаттың жоқтығын білдірмейді; ішкі ағзалар мен қуыстарды мұқият зерттеу және қан көлемін бағалау қажет."
+  },
+  {
+    q: "15. Жамбас сақинасы мен сан сүйегінің сынуы қандай қауіппен байланысты?",
+    opts: [
+      "Елеулі ішкі/тін ішілік қан кету, жарақаттық шок, тамыр-жүйке зақымдануы және май эмболиясы қаупімен",
+      "Тек қысқа мерзімді жергілікті қызарумен",
+      "Тек өлімнен кейін ғана пайда болуымен",
+      "Қозғалыс функциясына еш әсер етпеуімен"
+    ],
+    ans: 0,
+    exp: "Жамбас және ірі түтікшелі сүйектердің сынуы айтарлықтай қан жоғалтуға, шокқа, жүйке/тамыр зақымдануына және май эмболиясына әкелуі мүмкін."
+  },
+  {
+    q: "16. Жарақаттың өмір кезінде (прижизненность) пайда болғанын анықтауда қандай қағида сақталуы тиіс?",
+    opts: [
+      "Бір ғана белгіге сүйенбей, тіндерге қан сіңуін, қабыну/жасушалық реакцияны, ағзалық/зертханалық белгілерді және гистологияны кешенді бағалау керек",
+      "Тек сырылудың түсіне қарап шешім қабылдау жеткілікті",
+      "Өлімнен кейінгі жарақаттарда әрдайым айқын лейкоцитарлық вал болады",
+      "Гистологиялық зерттеу өмірлік белгілерді анықтауда қолданылмайды"
+    ],
+    ans: 0,
+    exp: "Жарақаттан кейін өте қысқа уақытта өлім болса, қабыну реакциясы дамып үлгермеуі мүмкін, сондықтан бір белгімен шектелмей кешенді талдау жасалады."
+  },
+  {
+    q: "17. Жарақаттан кейінгі кеш асқынулар (мысалы, пневмония, инфекциялық асқынулар, тромбоэмболия, көп ағзалық жеткіліксіздік) кезінде не анықталады?",
+    opts: [
+      "Бастапқы жарақат пен өлім арасындағы себеп-салдарлық байланыс клиникалық, зертханалық және секциялық-гистологиялық деректерді салыстыру арқылы бағаланады",
+      "Жарақаттан бірнеше күн өтсе, себеп-салдарлық байланыс автоматты түрде жоққа шығарылады",
+      "Асқынулар тек сыртқы қараумен ғана дәлелденеді",
+      "Ауруханадағы ем құжаттары сараптамаға қажет емес"
+    ],
+    ans: 0,
+    exp: "Кеш асқынулар кезінде бастапқы жарақаттың асқынуды тудыру тізбегі медициналық құжаттар мен аутопсия/гистология нәтижелері негізінде дәлелденеді."
+  },
+  {
+    q: "18. Токсикологиялық зерттеуде алкоголь немесе есірткі заттарының анықталуы қалай бағаланады?",
+    opts: [
+      "Оң токсикологиялық нәтиже ЖКО мен өлімнің себеп-салдарлық байланысын өздігінен дәлелдемейді; оны сынама алу уақытымен және клиникалық/оқиға деректерімен салыстыру қажет",
+      "Қанда алкоголь табылса, басқа жарақаттарды зерттеудің қажеті жоқ",
+      "Токсикология тек мәйіт шіріген кезде ғана дәл нәтиже береді",
+      "Биологиялық сынаманың алыну уақыты нәтижеге әсер етпейді"
+    ],
+    ans: 0,
+    exp: "Масаңдық реакция жылдамдығы мен координацияны бұзуы мүмкін, бірақ оң нәтиженің өзі себеп-салдарлық байланысты автоматты түрде дәлелдемейді."
+  },
+  {
+    q: "19. Мәйіттің өлім уақытын (давность наступления смерти) бағалауда қандай шектеу бар?",
+    opts: [
+      "Мәйіттің салқындауы, мәйіт дақтары, сіресуі және шіруі қоршаған орта, киім мен жеке факторларға тәуелді; бір ғана белгімен нақты уақытты дәл белгілеу шектеулі",
+      "Тек мәйіт сіресуіне қарап өлім уақытын минутқа дейін дәл анықтауға болады",
+      "Сыртқы температура мен киім мәйіттің салқындауына әсер етпейді",
+      "Мәйіт дақтары өлімнен кейін бірден тұрақты болып қалады"
+    ],
+    ans: 0,
+    exp: "Мәйіттік өзгерістер орта температурасы, киім (мысалы, қорғаныш киімі), қан жоғалту және басқа факторларға байланысты өзгереді."
+  },
+  {
+    q: "20. Сот-медициналық сарапшының құзыреті мен сараптамалық қорытындының шектеулеріне қатысты дұрыс тұжырым қайсы?",
+    opts: [
+      "Сарапшы жарақаттарды, механизмін және өлім себебін медициналық тұрғыдан бағалайды, бірақ құқықтық кінәні шешпейді және бір жарақатпен оқиғаның толық ретін дәлелдемейді",
+      "Сот-медициналық сарапшы ЖКО-ға кімнің құқықтық кінәлі екенін түпкілікті шешеді",
+      "Сараптамалық қорытындыда әдістердің шектеулері мен қайшылықты деректер көрсетілмейді",
+      "Бір ғана жарақат белгісі бүкіл ЖКО сценарийін толық дәлелдейді"
+    ],
+    ans: 0,
+    exp: "Медициналық сарапшы құқықтық баға бермейді, шектеулерді ашық көрсетеді және қойылған сұрақтарға ғылыми-медициналық деректер негізінде жауап береді."
+  }
+];
+(() => {
+const cv = document.getElementById('game'), ctx = cv.getContext('2d');
+const W = 800, H = 450, GY = 390, NQ = Q.length;
+const SPACING = 330, START = 520, LEVEL_W = START + NQ * SPACING + 520, FLAG_X = LEVEL_W - 260;
+const GRAV = 0.6, SPEED = 4, JUMP = 13.2, MAXLIVES = 5;
+const $ = id => document.getElementById(id);
+const overlay = $('overlay'), panel = $('panel');
+
+let state = 'start', tick = 0, cam = 0;
+let p, cp, solids, ground, gaps, blocks, bricks, enemies, clouds, floats;
+let lives, score, correct, answered, jumpLock, inv;
+const keys = { left: false, right: false, jump: false };
+
+function build() {
+  gaps = [];
+  for (let i = 0; i < NQ; i++) if (i % 4 === 3) gaps.push([START + i * SPACING - 230, START + i * SPACING - 130]);
+  ground = []; let x = 0;
+  for (const g of gaps) { ground.push({ x, y: GY, w: g[0] - x, h: 60 }); x = g[1]; }
+  ground.push({ x, y: GY, w: LEVEL_W - x, h: 60 });
+  blocks = Q.map((q, i) => ({ x: START + i * SPACING, y: 255, w: 40, h: 40, i, used: false, bump: 0, qb: true }));
+  bricks = [];
+  for (let i = 0; i < NQ; i++) if (i % 2 === 0) {
+    const bx = START + i * SPACING;
+    bricks.push({ x: bx - 80, y: 255, w: 40, h: 40, bump: 0 }, { x: bx + 40, y: 255, w: 40, h: 40, bump: 0 });
+  }
+  solids = ground.concat(blocks, bricks);
+  enemies = [];
+  for (let i = 0; i < NQ; i++) if (i % 3 === 1) {
+    const cx = START + i * SPACING + 130;
+    if (groundAt(cx)) enemies.push({ x: cx, y: GY - 26, w: 30, h: 26, dir: -1, min: cx - 70, max: cx + 70, alive: true, sq: 0 });
+  }
+  clouds = []; for (let i = 0; i < 30; i++) clouds.push({ x: i * 330 + (i * 97) % 160, y: 30 + (i * 53) % 110, s: .7 + (i % 3) * .25 });
+}
+function groundAt(x) { return ground.some(g => x >= g.x && x <= g.x + g.w); }
+
+function reset() {
+  build();
+  p = { x: 80, y: GY - 44, w: 26, h: 44, vx: 0, vy: 0, face: 1, onGround: false };
+  cp = { x: p.x, y: p.y };
+  lives = MAXLIVES; score = 0; correct = 0; answered = 0; jumpLock = false; inv = 0; cam = 0; floats = [];
+  hud();
+}
+function hud() {
+  $('hud-lives').textContent = '♥'.repeat(Math.max(lives, 0)) + '·'.repeat(MAXLIVES - Math.max(lives, 0));
+  $('hud-score').textContent = score;
+  $('hud-ok').textContent = correct + ' / ' + NQ;
+}
+const hit = (a, b) => a.x < b.x + b.w && a.x + a.w > b.x && a.y < b.y + b.h && a.y + a.h > b.y;
+
+/* ---------- input ---------- */
+const keyMap = { ArrowLeft: 'left', KeyA: 'left', ArrowRight: 'right', KeyD: 'right', ArrowUp: 'jump', KeyW: 'jump', Space: 'jump' };
+addEventListener('keydown', e => { const k = keyMap[e.code]; if (k && state === 'play') { keys[k] = true; e.preventDefault(); } });
+addEventListener('keyup', e => { const k = keyMap[e.code]; if (k) keys[k] = false; });
+function bindBtn(id, k) {
+  const b = $(id);
+  const on = e => { e.preventDefault(); keys[k] = true; b.classList.add('on'); };
+  const off = e => { e.preventDefault(); keys[k] = false; b.classList.remove('on'); };
+  b.addEventListener('pointerdown', on);
+  ['pointerup', 'pointercancel', 'pointerleave'].forEach(t => b.addEventListener(t, off));
+}
+bindBtn('b-left', 'left'); bindBtn('b-right', 'right'); bindBtn('b-jump', 'jump');
+
+/* ---------- physics ---------- */
+function update() {
+  if (state !== 'play') return;
+  tick++;
+  const ax = (keys.right ? 1 : 0) - (keys.left ? 1 : 0);
+  p.vx = ax * SPEED; if (ax) p.face = ax;
+  if (keys.jump) { if (p.onGround && !jumpLock) { p.vy = -JUMP; jumpLock = true; p.onGround = false; } }
+  else { jumpLock = false; if (p.vy < -5) p.vy = -5; }
+  p.vy = Math.min(p.vy + GRAV, 14);
+
+  p.x += p.vx;
+  if (p.x < 0) p.x = 0;
+  for (const s of solids) if (hit(p, s)) { if (p.vx > 0) p.x = s.x - p.w; else if (p.vx < 0) p.x = s.x + s.w; }
+  p.y += p.vy; p.onGround = false;
+  for (const s of solids) if (hit(p, s)) {
+    if (p.vy > 0) { p.y = s.y - p.h; p.onGround = true; }
+    else if (p.vy < 0) {
+      p.y = s.y + s.h; s.bump = 8;
+      if (s.qb && !s.used) { p.vy = 0; openQ(s); return; }
+    }
+    p.vy = 0;
+  }
+  if (p.onGround && groundAt(p.x + 2) && groundAt(p.x + p.w - 2) || (p.onGround && p.y < GY - 60)) { cp.x = p.x; cp.y = p.y; }
+  if (p.y > H + 60) { loseLife('fall'); if (state !== 'play') return; }
+  if (inv > 0) inv--;
+
+  for (const e of enemies) {
+    if (!e.alive) { if (e.sq > 0) e.sq--; continue; }
+    e.x += e.dir * 1.1;
+    if (e.x < e.min || e.x + e.w > e.max || !groundAt(e.x + (e.dir > 0 ? e.w + 4 : -4))) e.dir *= -1;
+    if (hit(p, e)) {
+      if (p.vy > 0 && p.y + p.h - e.y < 24) { e.alive = false; e.sq = 30; p.vy = -8; score += 100; float(e.x, e.y - 10, '+100'); hud(); }
+      else if (inv === 0) { loseLife('enemy'); if (state !== 'play') return; }
+    }
+  }
+  for (const s of blocks) s.bump *= .8;
+  for (const s of bricks) s.bump *= .8;
+  if (p.x + p.w >= FLAG_X) { endGame(true); return; }
+  cam = Math.max(0, Math.min(LEVEL_W - W, p.x - 300));
+  floats = floats.filter(f => (f.t--) > 0);
+}
+function float(x, y, txt) { floats.push({ x, y, txt, t: 50 }); }
+function loseLife(why) {
+  lives--; hud();
+  if (lives <= 0) { endGame(false); return; }
+  inv = 100;
+  if (why === 'fall') { p.x = cp.x; p.y = cp.y; p.vx = 0; p.vy = 0; }
+  else { p.vy = -8; p.x = Math.max(0, p.x - p.face * 24); }
+}
+
+/* ---------- questions ---------- */
+let cur = null;
+function openQ(b) {
+  b.used = true; cur = b; state = 'question';
+  keys.left = keys.right = keys.jump = false;
+  const item = Q[b.i];
+  panel.innerHTML = '';
+  const no = el('div', 'qno', 'Сұрақ ' + (b.i + 1) + ' / ' + NQ);
+  const tx = el('div', 'qtext', item.q.replace(/^\d+\.\s*/, ''));
+  const box = el('div', 'opts');
+  const out = el('div'); 
+  item.opts.forEach((t, idx) => {
+    const o = el('button', 'opt', String.fromCharCode(65 + idx) + '. ' + t);
+    o.type = 'button';
+    o.onclick = () => pick(idx, box, out);
+    box.appendChild(o);
+  });
+  panel.append(no, tx, box, out);
+  overlay.hidden = false; panel.scrollTop = 0;
+}
+function pick(idx, box, out) {
+  const item = Q[cur.i], ok = idx === item.ans;
+  [...box.children].forEach((o, i) => { o.disabled = true; if (i === item.ans) o.classList.add('good'); else if (i === idx) o.classList.add('bad'); });
+  answered++;
+  let bonus = '';
+  if (ok) {
+    correct++; score += 500; float(cur.x - 10, cur.y - 20, '+500');
+    if (correct % 4 === 0 && lives < MAXLIVES) { lives++; bonus = ' Бонус: +1 жан!'; }
+  } else lives--;
+  hud();
+  const ex = el('div', 'exp');
+  const v = el('span', 'verdict', ok ? 'Дұрыс! +500 ұпай.' + bonus : 'Қате. Бір жан кетті.');
+  v.style.color = ok ? 'var(--good)' : 'var(--bad)';
+  ex.append(v, document.createElement('br'), document.createTextNode(item.exp));
+  const nx = el('button', 'btn', 'Жалғастыру'); nx.type = 'button';
+  nx.onclick = () => { overlay.hidden = true; if (lives <= 0) endGame(false); else { state = 'play'; } };
+  out.append(ex, nx); nx.focus();
+}
+function el(tag, cls, txt) { const e = document.createElement(tag); if (cls) e.className = cls; if (txt) e.textContent = txt; return e; }
+
+/* ---------- screens ---------- */
+function startScreen() {
+  state = 'start'; panel.innerHTML = '';
+  const h = el('h2', '', 'Сараптама жолы');
+  const pr = el('p', '', 'Жүгіріп, секіріп, шұңқырлардан өтіңіз. Алтын «?» блоктарды басыңызбен соғып, сот-медициналық мотоциклдік жарақат сараптамасы бойынша 20 сұраққа жауап беріңіз.');
+  const ul = document.createElement('ul');
+  ['Дұрыс жауап: +500 ұпай. Әр 4 дұрыс жауап +1 жан береді.', 'Қате жауап, микробпен соқтығысу және шұңқырға құлау бір жан алады. Барлығы 5 жан.', 'Микробты үстінен басып жойсаңыз, +100 ұпай.', 'Жалауға жетсеңіз, деңгей аяқталады.'].forEach(t => ul.appendChild(el('li', '', t)));
+  const b = el('button', 'btn', 'Ойынды бастау'); b.type = 'button'; b.onclick = begin;
+  panel.append(h, pr, ul, b); overlay.hidden = false; b.focus();
+}
+function begin() { reset(); overlay.hidden = true; state = 'play'; }
+function endGame(win) {
+  state = win ? 'win' : 'over'; keys.left = keys.right = keys.jump = false;
+  panel.innerHTML = '';
+  const pct = Math.round(correct / NQ * 100);
+  const grade = pct >= 90 ? 'Өте жақсы: материалды жоғары деңгейде меңгергенсіз.' : pct >= 75 ? 'Жақсы: негізгі ұғымдарды жақсы білесіз.' : pct >= 50 ? 'Қанағаттанарлық: кейбір бөлімдерді қайталаңыз.' : 'Тақырыпты қайта пысықтап, қайтадан көріңіз.';
+  const h = el('h2', '', win ? 'Жалауға жеттіңіз!' : 'Жан таусылды');
+  const st = el('div', 'stats');
+  [[score, 'Ұпай'], [correct + ' / ' + NQ, 'Дұрыс жауап'], [answered + ' / ' + NQ, 'Жауап берілген сұрақ'], [pct + '%', 'Нәтиже']].forEach(([a, l]) => {
+    const d = el('div'); d.append(el('b', '', String(a)), el('span', '', l)); st.appendChild(d);
+  });
+  const pr = el('p', '', win ? grade : 'Сұрақтарға дұрыс жауап беріп, жандарыңызды сақтаңыз. ' + grade);
+  const b = el('button', 'btn', 'Қайтадан ойнау'); b.type = 'button'; b.onclick = begin;
+  panel.append(h, st, pr, b); overlay.hidden = false; b.focus();
+}
+
+/* ---------- drawing ---------- */
+function rr(x, y, w, h, c) { ctx.fillStyle = c; ctx.fillRect(Math.round(x), Math.round(y), w, h); }
+function draw() {
+  const g = ctx.createLinearGradient(0, 0, 0, GY);
+  g.addColorStop(0, '#6fc0ec'); g.addColorStop(1, '#dff3fb');
+  ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+  // hills
+  for (let i = -1; i < 12; i++) {
+    const hx = i * 380 - (cam * .3 % 380) + 100, hr = 90 + (i & 1) * 40;
+    ctx.fillStyle = (i & 1) ? '#7cc58a' : '#5fb177';
+    ctx.beginPath(); ctx.arc(hx, GY + 10, hr, Math.PI, 0); ctx.fill();
+  }
+  // clouds
+  ctx.fillStyle = 'rgba(255,255,255,.9)';
+  for (const c of clouds) {
+    const sx = c.x - cam * .5; if (sx < -120 || sx > W + 120) continue;
+    [[0,0,34,13],[22,-8,24,14],[-22,-4,22,11]].forEach(([dx,dy,rx,ry]) => { ctx.beginPath(); ctx.ellipse(sx + dx * c.s, c.y + dy * c.s, rx * c.s, ry * c.s, 0, 0, 7); ctx.fill(); });
+  }
+  // abyss
+  rr(0, GY, W, H - GY, '#0f2a3a');
+  // ground
+  for (const s of ground) {
+    const sx = s.x - cam; if (sx > W || sx + s.w < 0) continue;
+    rr(sx, s.y, s.w, s.h, '#7a5236'); rr(sx, s.y, s.w, 10, '#4fae52'); rr(sx, s.y + 10, s.w, 3, '#3d8b40');
+    ctx.fillStyle = '#684529';
+    for (let x = Math.max(0, Math.floor((cam - s.x) / 40)) * 40; x < s.w && s.x + x - cam < W; x += 40) ctx.fillRect(sx + x + 12, s.y + 28, 8, 6);
+  }
+  // bricks
+  for (const s of bricks) {
+    const sx = s.x - cam; if (sx > W || sx + 40 < 0) continue; const y = s.y - s.bump;
+    rr(sx, y, 40, 40, '#b4552f'); ctx.fillStyle = '#7e3719';
+    ctx.fillRect(sx, y + 19, 40, 2); ctx.fillRect(sx + 19, y, 2, 20); ctx.fillRect(sx + 9, y + 20, 2, 20); ctx.fillRect(sx + 29, y + 20, 2, 20);
+    ctx.strokeStyle = '#7e3719'; ctx.lineWidth = 2; ctx.strokeRect(sx + 1, y + 1, 38, 38);
+  }
+  // question blocks
+  for (const s of blocks) {
+    const sx = s.x - cam; if (sx > W || sx + 40 < 0) continue; const y = s.y - s.bump;
+    rr(sx, y, 40, 40, s.used ? '#8c939c' : '#f1b92d');
+    ctx.strokeStyle = s.used ? '#5e656e' : '#9a6a08'; ctx.lineWidth = 3; ctx.strokeRect(sx + 1.5, y + 1.5, 37, 37);
+    if (!s.used) { ctx.fillStyle = '#fff6d6'; ctx.font = '800 26px system-ui,sans-serif'; ctx.textAlign = 'center'; ctx.fillText('?', sx + 20, y + 29); }
+  }
+  // flag
+  const fx = FLAG_X - cam;
+  if (fx > -80 && fx < W + 80) {
+    rr(fx, GY - 190, 6, 190, '#e8edf2'); ctx.fillStyle = '#e8edf2'; ctx.beginPath(); ctx.arc(fx + 3, GY - 192, 7, 0, 7); ctx.fill();
+    ctx.fillStyle = '#ffffff'; ctx.beginPath(); ctx.moveTo(fx + 6, GY - 184); ctx.lineTo(fx + 66, GY - 160); ctx.lineTo(fx + 6, GY - 136); ctx.fill();
+    ctx.fillStyle = '#d33a2c'; ctx.fillRect(fx + 20, GY - 166, 8, 22); ctx.fillRect(fx + 13, GY - 159, 22, 8);
+  }
+  // enemies (germs)
+  for (const e of enemies) {
+    const sx = e.x - cam; if (sx > W || sx + 30 < 0) continue;
+    if (!e.alive) { if (e.sq > 0) { ctx.fillStyle = '#4d9d38'; ctx.fillRect(sx - 2, e.y + 20, 34, 6); } continue; }
+    const cx = sx + 15, cy = e.y + 14;
+    ctx.fillStyle = '#4d9d38';
+    for (let a = 0; a < 8; a++) { const t = a * Math.PI / 4 + tick * .02; ctx.beginPath(); ctx.arc(cx + Math.cos(t) * 15, cy + Math.sin(t) * 13, 3.5, 0, 7); ctx.fill(); }
+    ctx.beginPath(); ctx.ellipse(cx, cy, 14, 12, 0, 0, 7); ctx.fill();
+    ctx.fillStyle = '#fff'; ctx.fillRect(cx - 9, cy - 6, 7, 7); ctx.fillRect(cx + 2, cy - 6, 7, 7);
+    ctx.fillStyle = '#1a2a14'; ctx.fillRect(cx - 7 + (e.dir > 0 ? 2 : 0), cy - 4, 3, 4); ctx.fillRect(cx + 4 + (e.dir > 0 ? 2 : 0), cy - 4, 3, 4);
+    ctx.fillRect(cx - 10, cy - 9, 9, 2); ctx.fillRect(cx + 1, cy - 9, 9, 2);
+  }
+  // player
+  if (!(inv > 0 && tick % 6 < 3)) drawPlayer();
+  // floating text
+  ctx.textAlign = 'center'; ctx.font = '800 18px system-ui,sans-serif';
+  for (const f of floats) { ctx.fillStyle = 'rgba(255,255,255,' + Math.min(1, f.t / 20) + ')'; ctx.strokeStyle = 'rgba(0,0,0,.5)'; ctx.lineWidth = 3; const fy = f.y - (50 - f.t); ctx.strokeText(f.txt, f.x - cam + 15, fy); ctx.fillText(f.txt, f.x - cam + 15, fy); }
+}
+function drawPlayer() {
+  const x = Math.round(p.x - cam), y = Math.round(p.y), f = p.face;
+  const step = p.onGround && p.vx ? (Math.floor(tick / 5) % 2) : 0;
+  ctx.fillStyle = '#23405c';
+  if (!p.onGround) { ctx.fillRect(x + 4, y + 36, 8, 8); ctx.fillRect(x + 14, y + 34, 8, 7); }
+  else { ctx.fillRect(x + 4 + step * 2, y + 36, 8, 8); ctx.fillRect(x + 14 - step * 2, y + 36, 8, 8); }
+  ctx.fillStyle = '#ffffff'; ctx.fillRect(x + 2, y + 16, 22, 22);
+  ctx.fillStyle = '#d5dde5'; ctx.fillRect(x + 12, y + 16, 2, 22);
+  ctx.fillStyle = '#0b7f86'; ctx.fillRect(x + 2, y + 30, 22, 3);
+  ctx.strokeStyle = '#2b3a46'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(x + 13, y + 19, 6, 0.1, Math.PI - 0.1); ctx.stroke();
+  ctx.fillStyle = '#2b3a46'; ctx.beginPath(); ctx.arc(x + 13 + f * 4, y + 28, 2.6, 0, 7); ctx.fill();
+  ctx.fillStyle = '#f0c7a0'; ctx.beginPath(); ctx.arc(x + 13, y + 10, 9, 0, 7); ctx.fill();
+  ctx.fillStyle = '#0b7f86'; ctx.beginPath(); ctx.arc(x + 13, y + 7, 9.5, Math.PI, 0); ctx.fill(); ctx.fillRect(x + 3, y + 5, 20, 4);
+  ctx.fillStyle = '#1b2733'; ctx.fillRect(x + 13 + f * 3 - 1, y + 10, 3, 4);
+  if (!p.onGround) { ctx.fillStyle = '#f0c7a0'; ctx.fillRect(x + (f > 0 ? 22 : -2), y + 14, 6, 5); }
+}
+
+/* ---------- loop ---------- */
+let last = 0, acc = 0;
+function frame(t) {
+  acc += Math.min(t - last, 100); last = t;
+  let n = 0; while (acc >= 16.667 && n++ < 5) { update(); acc -= 16.667; }
+  draw(); requestAnimationFrame(frame);
+}
+reset(); startScreen();
+requestAnimationFrame(t => { last = t; requestAnimationFrame(frame); });
+})();
+</script>
+
+</body>
+</html>
